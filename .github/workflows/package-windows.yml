@@ -179,7 +179,7 @@ jobs:
             throw "MSI package does not contain Qt6Quick.dll."
           }
           $zlib = Get-ChildItem -Path $extractDir -Recurse -File |
-            Where-Object { $_.Name -in @("z.dll", "zlib1.dll") } |
+            Where-Object { $_.Name -in @("z.dll", "zlib1.dll", "libz.dll") } |
             Select-Object -First 1
           if (-not $zlib) {
             throw "MSI package does not contain a zlib runtime DLL."
