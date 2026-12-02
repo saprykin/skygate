@@ -184,7 +184,8 @@ jobs:
           if (-not $zlib) {
             throw "MSI package does not contain a zlib runtime DLL."
           }
-          foreach ($dependency in @("calceph", "zstd", "erfa")) {
+          # erfa is linked statically on Windows, see vcpkg/ports/erfa.
+          foreach ($dependency in @("calceph", "zstd")) {
             $runtime = Get-ChildItem -Path $extractDir -Recurse -File |
               Where-Object { $_.Name -match $dependency } |
               Select-Object -First 1

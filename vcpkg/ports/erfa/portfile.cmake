@@ -11,6 +11,12 @@ vcpkg_extract_source_archive(
     ARCHIVE "${ARCHIVE}"
 )
 
+# erfa 2.0.1 declares no DLL exports on Windows, so MSVC produces an
+# export-less DLL and no import library. Link it statically instead.
+if(VCPKG_TARGET_IS_WINDOWS)
+    set(VCPKG_LIBRARY_LINKAGE static)
+endif()
+
 vcpkg_configure_meson(
     SOURCE_PATH "${SOURCE_PATH}"
 )

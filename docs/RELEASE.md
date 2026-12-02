@@ -42,8 +42,8 @@ cmake --build --preset ui-release-macos-vcpkg
   output and bundled runtime dependency checks where practical:
   - Linux AppImage extracts and starts on a compatible Linux machine.
   - macOS DMG mounts and `SkyGate.app` starts.
-  - Windows MSI extracts or installs on Windows and includes Qt, zlib, CALCEPH,
-    zstd, and ERFA runtime DLLs.
+  - Windows MSI extracts or installs on Windows and includes Qt, zlib,
+    CALCEPH, and zstd runtime DLLs; ERFA links statically on Windows.
 
 ## Tag And Package
 
