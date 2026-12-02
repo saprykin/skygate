@@ -269,6 +269,15 @@ int main(int argc, char* argv[])
     qputenv("QML_DISABLE_DISK_CACHE", "1");
 #endif
     qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
+#if defined(Q_OS_WIN)
+    // DirectWrite only offers subpixel ClearType in Qt, and its fringes read
+    // as blur on a dark UI. FreeType rasterizes grayscale antialiasing with
+    // full hinting, which keeps glyph edges clean. Respect an explicit
+    // platform override from the environment.
+    if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) {
+        qputenv("QT_QPA_PLATFORM", "windows:fontengine=freetype");
+    }
+#endif
 
     QGuiApplication app(argc, argv);
 #if defined(Q_OS_WIN)
@@ -279,10 +288,9 @@ int main(int argc, char* argv[])
     QFont::insertSubstitution(QStringLiteral("Monospace"), QStringLiteral("Consolas"));
     QFont::insertSubstitution(QStringLiteral("Menlo"), QStringLiteral("Consolas"));
     app.setFont(QFont(QStringLiteral("Segoe UI")));
-    // DirectWrite ClearType fringes at glyph edges on the dark UI and
-    // reads as blur. Curve rasterization uses grayscale coverage AA, which
-    // stays crisp on any background, scale, and subpixel layout.
-    QQuickWindow::setTextRenderType(QQuickWindow::CurveTextRendering);
+    // Native text rendering rasterizes at the exact draw size with the
+    // FreeType engine selected above.
+    QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
 #else
     QFont::insertSubstitution(QStringLiteral("Sans Serif"), QStringLiteral("Avenir Next"));
     QFont::insertSubstitution(QStringLiteral("Monospace"), QStringLiteral("Menlo"));
