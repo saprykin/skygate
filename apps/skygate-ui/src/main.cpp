@@ -137,7 +137,7 @@ StartupLoggingConfiguration startupLoggingConfiguration(const QStringList& argum
 {
     StartupLoggingConfiguration startupConfiguration{.configuration = skygate::ui::SkyLogging::defaultConfiguration()};
 
-    const SkySettingsStore startupSettings;
+    const SkySettingsStore startupSettings{};
     const skygate::ui::internal::SkyLoggingSettingsSnapshot persistedLogging = startupSettings.loadLoggingSettings();
     startupConfiguration.configuration.logToTerminal = persistedLogging.logToTerminal;
     startupConfiguration.configuration.logToFile = persistedLogging.logToFile;
