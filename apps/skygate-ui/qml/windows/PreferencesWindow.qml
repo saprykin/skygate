@@ -529,4 +529,104 @@ Window {
             }
         }
     }
+
+    // Qt's Windows plugin gives frameless windows no native resize borders,
+    // unlike macOS. Provide edge handles that drive startSystemResize.
+    Item {
+        id: resizeHandles
+        visible: Qt.platform.os === "windows"
+        anchors.fill: parent
+        z: 10
+
+        readonly property int edgeSize: 6
+        readonly property int cornerSize: 8
+
+        MouseArea {
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.topMargin: resizeHandles.cornerSize
+            anchors.bottomMargin: resizeHandles.cornerSize
+            width: resizeHandles.edgeSize
+            cursorShape: Qt.SizeHorCursor
+            acceptedButtons: Qt.LeftButton
+            onPressed: preferencesWindow.startSystemResize(Qt.LeftEdge)
+        }
+
+        MouseArea {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.topMargin: resizeHandles.cornerSize
+            anchors.bottomMargin: resizeHandles.cornerSize
+            width: resizeHandles.edgeSize
+            cursorShape: Qt.SizeHorCursor
+            acceptedButtons: Qt.LeftButton
+            onPressed: preferencesWindow.startSystemResize(Qt.RightEdge)
+        }
+
+        MouseArea {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: resizeHandles.cornerSize
+            anchors.rightMargin: resizeHandles.cornerSize
+            height: resizeHandles.edgeSize
+            cursorShape: Qt.SizeVerCursor
+            acceptedButtons: Qt.LeftButton
+            onPressed: preferencesWindow.startSystemResize(Qt.TopEdge)
+        }
+
+        MouseArea {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: resizeHandles.cornerSize
+            anchors.rightMargin: resizeHandles.cornerSize
+            height: resizeHandles.edgeSize
+            cursorShape: Qt.SizeVerCursor
+            acceptedButtons: Qt.LeftButton
+            onPressed: preferencesWindow.startSystemResize(Qt.BottomEdge)
+        }
+
+        MouseArea {
+            anchors.left: parent.left
+            anchors.top: parent.top
+            width: resizeHandles.cornerSize
+            height: resizeHandles.cornerSize
+            cursorShape: Qt.SizeFDiagCursor
+            acceptedButtons: Qt.LeftButton
+            onPressed: preferencesWindow.startSystemResize(Qt.LeftEdge | Qt.TopEdge)
+        }
+
+        MouseArea {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            width: resizeHandles.cornerSize
+            height: resizeHandles.cornerSize
+            cursorShape: Qt.SizeBDiagCursor
+            acceptedButtons: Qt.LeftButton
+            onPressed: preferencesWindow.startSystemResize(Qt.RightEdge | Qt.TopEdge)
+        }
+
+        MouseArea {
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            width: resizeHandles.cornerSize
+            height: resizeHandles.cornerSize
+            cursorShape: Qt.SizeBDiagCursor
+            acceptedButtons: Qt.LeftButton
+            onPressed: preferencesWindow.startSystemResize(Qt.LeftEdge | Qt.BottomEdge)
+        }
+
+        MouseArea {
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            width: resizeHandles.cornerSize
+            height: resizeHandles.cornerSize
+            cursorShape: Qt.SizeFDiagCursor
+            acceptedButtons: Qt.LeftButton
+            onPressed: preferencesWindow.startSystemResize(Qt.RightEdge | Qt.BottomEdge)
+        }
+    }
 }
