@@ -4,7 +4,10 @@
 #include <charconv>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
 #include <optional>
+#include <string>
 #include <string_view>
 
 namespace skygate::ephemeris {
@@ -30,11 +33,47 @@ template <typename Value>
     return value;
 }
 
+// Floating-point std::from_chars is deleted in libc++ on Xcode 16 toolchains,
+// so doubles go through strtod instead. The guards keep the grammar identical
+// to from_chars: no leading '+', no hex floats, and full consumption. strtod
+// obeys the C locale, and the app never calls setlocale, so the decimal
+// separator is always '.'.
+[[nodiscard]] std::optional<double> parseStrictDouble(const std::string_view text) noexcept
+{
+    const std::string_view trimmed = StringUtilities::trimAsciiWhitespace(text);
+    if (trimmed.empty() || trimmed.front() == '+') {
+        return std::nullopt;
+    }
+    if (trimmed.find_first_of("xXpP") != std::string_view::npos) {
+        return std::nullopt;
+    }
+
+    char stackBuffer[128];
+    const char* cString = trimmed.data();
+    std::string heapBuffer;
+    if (trimmed.size() + 1 > sizeof(stackBuffer)) {
+        heapBuffer.assign(trimmed);
+        cString = heapBuffer.c_str();
+    } else {
+        std::memcpy(stackBuffer, trimmed.data(), trimmed.size());
+        stackBuffer[trimmed.size()] = '\0';
+        cString = stackBuffer;
+    }
+
+    char* end = nullptr;
+    const double value = std::strtod(cString, &end);
+    if (end != cString + trimmed.size()) {
+        return std::nullopt;
+    }
+
+    return value;
+}
+
 }  // namespace
 
 std::optional<double> NumericParsingUtilities::parseFiniteDouble(const std::string_view text) noexcept
 {
-    const std::optional<double> value = parseStrictValue<double>(text);
+    const std::optional<double> value = parseStrictDouble(text);
     if (!value.has_value() || !std::isfinite(*value)) {
         return std::nullopt;
     }
