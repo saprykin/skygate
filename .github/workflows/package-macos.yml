@@ -60,6 +60,7 @@ jobs:
     env:
       CCACHE_DIR: ~/ccache
       CCACHE_MAXSIZE: 2G
+      VCPKG_FORCE_SYSTEM_BINARIES: 1
 
     steps:
       - name: Check out repository
