@@ -7,6 +7,8 @@ to `v*` Git tags and the version declared in `CMakeLists.txt`.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
 ### High-precision ephemeris engine
 
 This release hardens the high-precision ephemeris engine, tightens its
@@ -18,7 +20,6 @@ architecture boundaries, and improves diagnostics and test provenance.
   size or sha256 pins, so downloading and applying updated time and Earth
   data from the upstream providers works again while kernels keep strict
   integrity verification.
-
 - Guarded Delta-T interpolation denominators and rejected duplicate
   effective epochs in table data.
 - Cached time-scale, Earth-orientation, and CALCEPH kernel providers across
@@ -61,6 +62,28 @@ architecture boundaries, and improves diagnostics and test provenance.
   `AstronomicalEpoch` equality.
 - Documented the high-precision interface layer and fallback strategy in the
   architecture notes.
+
+### Added
+
+- Cross-platform fullscreen toggle for the main window: the View menu
+  exposes fullscreen with the F11 shortcut on Windows and Linux, and macOS
+  keeps native AppKit fullscreen through the same menu action.
+- Dispatch-only Windows UI verification workflow that runs the QML test
+  suites on the windows-2022 runner.
+
+### Changed
+
+- Reordered preferences sections and renamed General to Other; the
+  preferences window opens on the Sky section.
+- The preferences window is resizable on Windows.
+- Windows UI text is rasterized with the FreeType engine using Segoe UI
+  and GPU curves.
+- Catalog source rows no longer repeat the catalog version in their titles.
+
+### Fixed
+
+- Windows package builds link ERFA statically, and the smoke test accepts
+  the zlib 1.4 `libz.dll` runtime name.
 
 ## [1.1.0] - 2026-05-08
 
