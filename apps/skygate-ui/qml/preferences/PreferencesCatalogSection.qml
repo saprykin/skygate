@@ -92,7 +92,9 @@ Item {
 
                                 Label {
                                     Layout.fillWidth: true
-                                    text: version.length > 0 ? title + " " + version : title
+                                    objectName: "catalogSourceTitleLabel_" + index
+                                    text: version.length > 0 && title.indexOf(version) === -1
+                                              ? title + " " + version : title
                                     color: theme.listItemPrimaryText
                                     font.family: "Avenir Next"
                                     font.pixelSize: 11

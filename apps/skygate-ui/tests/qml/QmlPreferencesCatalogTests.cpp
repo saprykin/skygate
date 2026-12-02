@@ -1,4 +1,8 @@
+#include "catalog/CatalogBinaryCodec.hpp"
+#include "catalog/SkyCatalogCollectionCacheSnapshot.hpp"
+#include "catalog/SkyCatalogCollectionStore.hpp"
 #include "catalog/SkyCatalogPresets.hpp"
+#include "catalog/SkyCatalogSourceCacheRecord.hpp"
 #include "catalog/SkyCatalogSourceCollectionModel.hpp"
 #include "support/QmlPreferencesTestSupport.hpp"
 
@@ -98,6 +102,7 @@ private slots:
     void catalogSectionRestoresCollectionAndIdentity();
     void catalogSectionPresentsFallbackParticipation();
     void catalogSectionPresentsSourceRowsAndSummary();
+    void catalogSectionRowTitleAvoidsDoubleVersion();
 
 private:
     QmlSettingsFixture m_settings;
@@ -650,6 +655,120 @@ void QmlPreferencesCatalogTests::catalogSectionPresentsSourceRowsAndSummary()
     QVERIFY(activateControl(removeButton));
     QTRY_COMPARE(model->rowCount(), 1);
     QTRY_COMPARE(summaryLabel->property("text").toString(), QStringLiteral("Bundled + Bundled core"));
+    QVERIFY2(warnings.messages().isEmpty(), qPrintable(warnings.messages().join('\n')));
+}
+
+void QmlPreferencesCatalogTests::catalogSectionRowTitleAvoidsDoubleVersion()
+{
+    // Seed a persisted collection whose HYG record carries "v4.2" in both its
+    // title and its version field, exactly like the preset flow produces. The
+    // OpenNGC record keeps the version out of its title, so its row must
+    // still append it. Neither record stores a payload, so the restore keeps
+    // the stored titles verbatim instead of adding a "(saved)" suffix.
+    SkyCatalogCollectionCacheSnapshot snapshot;
+    snapshot.schemaVersion = skygate::ui::internal::SkyCatalogCollectionStore::kCollectionSchemaVersion;
+    snapshot.binarySchemaVersion = static_cast<int>(skygate::ephemeris::CatalogBinaryCodec::kSchemaVersion);
+
+    // The app's own save writes the bundled primary source as a record, so
+    // the seeded snapshot mirrors it: rebuildable live, no payload stored.
+    SkyCatalogSourceCacheRecord bundled;
+    bundled.instanceId = QStringLiteral("primary");
+    bundled.title = QStringLiteral("Bundled");
+    bundled.policy = skygate::ephemeris::CatalogCompositionPolicy::Merge;
+    bundled.enabled = true;
+    bundled.bundled = true;
+    bundled.order = 0;
+    snapshot.sources.push_back(std::move(bundled));
+
+    SkyCatalogSourceCacheRecord hyg;
+    hyg.instanceId = QStringLiteral("preset:hyg_v42");
+    hyg.descriptorId = QStringLiteral("hyg_v42");
+    hyg.title = QStringLiteral("HYG v4.2");
+    hyg.version = QStringLiteral("v4.2");
+    hyg.urls = QStringList{QStringLiteral("https://example.test/hyg.csv.gz")};
+    hyg.policy = skygate::ephemeris::CatalogCompositionPolicy::Merge;
+    hyg.enabled = true;
+    hyg.order = 1;
+    snapshot.sources.push_back(std::move(hyg));
+
+    SkyCatalogSourceCacheRecord openNgc;
+    openNgc.instanceId = QStringLiteral("preset:open_ngc");
+    openNgc.descriptorId = QStringLiteral("open_ngc");
+    openNgc.title = QStringLiteral("OpenNGC");
+    openNgc.version = QStringLiteral("v20260307");
+    openNgc.urls = QStringList{QStringLiteral("https://example.test/NGC.csv")};
+    openNgc.policy = skygate::ephemeris::CatalogCompositionPolicy::DeepSkyOnly;
+    openNgc.enabled = true;
+    openNgc.order = 2;
+    snapshot.sources.push_back(std::move(openNgc));
+
+    const skygate::ui::internal::SkyCatalogCollectionStore store;
+    QVERIFY(store.save(snapshot));
+
+    // Restoring the payload-less records reports them as configuration-only.
+    const QmlWarningScope warnings(
+        QmlWarningScope::Forwarding::Enabled, QStringList{QStringLiteral("skygate.catalog.cache")}
+    );
+
+    auto controller = makeController();
+    QVERIFY(controller != nullptr);
+
+    QQmlEngine engine;
+    setupEngine(engine, *controller);
+
+    auto object = createInlineComponent(
+        engine,
+        QStringLiteral(R"(
+        import QtQuick
+        Item {
+            id: root
+            width: 900
+            height: 620
+            PreferencesCatalogSection {
+                anchors.fill: parent
+                skyContextController: skyContext
+            }
+        }
+    )"),
+        QStringLiteral("PreferencesCatalogSectionRowTitleTest.qml")
+    );
+    QVERIFY(object != nullptr);
+    auto* root = qobject_cast<QQuickItem*>(object.get());
+    QVERIFY(root != nullptr);
+    ExposedQuickWindow exposed(root);
+
+    skygate::ui::internal::SkyCatalogSourceCollectionModel* model = sourceCollectionModel(*controller);
+    QVERIFY(model != nullptr);
+    QTRY_COMPARE(model->rowCount(), 3);
+
+    // The composed inputs are the stored title and version; the row label is
+    // what the QML section presents from them.
+    QCOMPARE(
+        model->data(model->index(1, 0), skygate::ui::internal::SkyCatalogSourceCollectionModel::TitleRole).toString(),
+        QStringLiteral("HYG v4.2")
+    );
+    QCOMPARE(
+        model->data(model->index(1, 0), skygate::ui::internal::SkyCatalogSourceCollectionModel::VersionRole).toString(),
+        QStringLiteral("v4.2")
+    );
+    QCOMPARE(
+        model->data(model->index(2, 0), skygate::ui::internal::SkyCatalogSourceCollectionModel::TitleRole).toString(),
+        QStringLiteral("OpenNGC")
+    );
+
+    QTRY_VERIFY(firstObjectWithObjectName(root, QStringLiteral("catalogSourceTitleLabel_2")) != nullptr);
+    QObject* bundledLabel = firstObjectWithObjectName(root, QStringLiteral("catalogSourceTitleLabel_0"));
+    QObject* hygLabel = firstObjectWithObjectName(root, QStringLiteral("catalogSourceTitleLabel_1"));
+    QObject* openNgcLabel = firstObjectWithObjectName(root, QStringLiteral("catalogSourceTitleLabel_2"));
+    QVERIFY(bundledLabel != nullptr);
+    QVERIFY(hygLabel != nullptr);
+    QVERIFY(openNgcLabel != nullptr);
+
+    // A version already carried by the title is not appended again, while a
+    // title without the version still gets it.
+    QCOMPARE(bundledLabel->property("text").toString(), QStringLiteral("Bundled"));
+    QCOMPARE(hygLabel->property("text").toString(), QStringLiteral("HYG v4.2"));
+    QCOMPARE(openNgcLabel->property("text").toString(), QStringLiteral("OpenNGC v20260307"));
     QVERIFY2(warnings.messages().isEmpty(), qPrintable(warnings.messages().join('\n')));
 }
 
