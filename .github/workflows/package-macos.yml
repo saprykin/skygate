@@ -55,14 +55,28 @@ jobs:
   macos-dmg:
     name: macOS DMG
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 120
     needs: release-metadata
+    env:
+      CCACHE_DIR: ~/ccache
+      CCACHE_MAXSIZE: 2G
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
         with:
           lfs: true
+
+      - name: Install ccache
+        run: brew install ccache
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/ccache
+          key: ccache-macos-dmg-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'vcpkg.json') }}
+          restore-keys: |
+            ccache-macos-dmg-${{ runner.os }}-
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -114,12 +128,14 @@ jobs:
           -DSKYGATE_BUILD_TESTS=OFF
           -DSKYGATE_ENABLE_HIGH_PRECISION_EPHEMERIS=ON
           -DVCPKG_MANIFEST_FEATURES=high-precision-ephemeris
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
           -DSKYGATE_PACKAGE_ARCHITECTURE="${{ steps.package.outputs.architecture }}"
           -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
 
       - name: Build DMG
-        run: cmake --build build-macos-dmg --target package-skygate-ui-dmg --parallel
+        # Three parallel clang jobs thrash the 7 GB runner; cap at two.
+        run: cmake --build build-macos-dmg --target package-skygate-ui-dmg --parallel 2
 
       - name: Smoke test DMG
         run: |
