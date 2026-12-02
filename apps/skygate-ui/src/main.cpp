@@ -279,11 +279,10 @@ int main(int argc, char* argv[])
     QFont::insertSubstitution(QStringLiteral("Monospace"), QStringLiteral("Consolas"));
     QFont::insertSubstitution(QStringLiteral("Menlo"), QStringLiteral("Consolas"));
     app.setFont(QFont(QStringLiteral("Segoe UI")));
-    // Qt Quick's default glyph rasterizer has no subpixel antialiasing, so
-    // text looks soft on Windows. Use the native DirectWrite rasterizer;
-    // no text in the UI is scaled or rotated, so the transform caveat of
-    // NativeTextRendering does not apply.
-    QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
+    // DirectWrite ClearType fringes at glyph edges on the dark UI and
+    // reads as blur. Curve rasterization uses grayscale coverage AA, which
+    // stays crisp on any background, scale, and subpixel layout.
+    QQuickWindow::setTextRenderType(QQuickWindow::CurveTextRendering);
 #else
     QFont::insertSubstitution(QStringLiteral("Sans Serif"), QStringLiteral("Avenir Next"));
     QFont::insertSubstitution(QStringLiteral("Monospace"), QStringLiteral("Menlo"));
