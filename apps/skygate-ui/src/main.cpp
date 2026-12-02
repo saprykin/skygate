@@ -20,6 +20,7 @@
 #include <QLoggingCategory>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQuickWindow>
 #include <QSize>
 #include <QSysInfo>
 #include <QVariantMap>
@@ -270,9 +271,24 @@ int main(int argc, char* argv[])
     qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
 
     QGuiApplication app(argc, argv);
+#if defined(Q_OS_WIN)
+    // Avenir Next and Menlo ship only with macOS. Map every hardcoded QML
+    // family to the Windows UI faces so no text falls back to a substitute.
+    QFont::insertSubstitution(QStringLiteral("Sans Serif"), QStringLiteral("Segoe UI"));
+    QFont::insertSubstitution(QStringLiteral("Avenir Next"), QStringLiteral("Segoe UI"));
+    QFont::insertSubstitution(QStringLiteral("Monospace"), QStringLiteral("Consolas"));
+    QFont::insertSubstitution(QStringLiteral("Menlo"), QStringLiteral("Consolas"));
+    app.setFont(QFont(QStringLiteral("Segoe UI")));
+    // Qt Quick's default glyph rasterizer has no subpixel antialiasing, so
+    // text looks soft on Windows. Use the native DirectWrite rasterizer;
+    // no text in the UI is scaled or rotated, so the transform caveat of
+    // NativeTextRendering does not apply.
+    QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
+#else
     QFont::insertSubstitution(QStringLiteral("Sans Serif"), QStringLiteral("Avenir Next"));
     QFont::insertSubstitution(QStringLiteral("Monospace"), QStringLiteral("Menlo"));
     app.setFont(QFont(QStringLiteral("Avenir Next")));
+#endif
     QCoreApplication::setOrganizationName("Skygate");
     QCoreApplication::setOrganizationDomain("skygate.app");
     QCoreApplication::setApplicationName("SkyGate");
