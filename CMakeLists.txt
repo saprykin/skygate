@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-set(SKYGATE_APP_VERSION "1.1.0")
+set(SKYGATE_APP_VERSION "1.2.0")
 
 # Qt Creator's vcpkg auto-setup installs the manifest without activating
 # features, so derive the vcpkg.json feature from this option before
